@@ -17,6 +17,7 @@ using namespace std;
  * Tipos de datos soportados
  */
 enum class DataType {
+    UNKNOWN,
     INT,
     VARCHAR,
     FLOAT
@@ -27,6 +28,7 @@ enum class DataType {
  */
 inline string dataTypeToString(DataType type) {
     switch(type) {
+        case DataType::UNKNOWN: return "UNKNOWN";
         case DataType::INT:     return "INT";
         case DataType::VARCHAR: return "VARCHAR";
         case DataType::FLOAT:   return "FLOAT";

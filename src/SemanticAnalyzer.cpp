@@ -26,7 +26,7 @@ void SemanticAnalyzer::validateColumns(const SelectNode* selectNode, const Table
     for (const string& colName : selectNode->columns) {
         const Column* col = table->findColumn(colName);
         if (!col) {
-            errors.push_back("Columna '" + colName + "' no existe en la tabla '" + table->name + "'");
+            errors.push_back("SEMANTIC_UNKNOWN_COLUMN: Columna '" + colName + "' no existe en la tabla '" + table->name + "'");
         }
     }
 }
@@ -42,13 +42,13 @@ DataType SemanticAnalyzer::getExpressionType(const ExpressionNode* expr, const T
     else if (expr->type == ExpressionNode::ExprType::IDENTIFIER) {
         // Buscar la columna en la tabla
         if (!table) {
-            return DataType::VARCHAR; // Valor por defecto
+            return DataType::UNKNOWN; // No podemos inferir sin tabla
         }
         
         const Column* col = table->findColumn(expr->value);
         if (!col) {
-            errors.push_back("Columna '" + expr->value + "' no existe en la tabla '" + table->name + "'");
-            return DataType::VARCHAR; // Valor por defecto
+            errors.push_back("SEMANTIC_UNKNOWN_WHERE_COLUMN: Columna '" + expr->value + "' no existe en la tabla '" + table->name + "'");
+            return DataType::UNKNOWN;
         }
         
         return col->type;
@@ -84,9 +84,14 @@ void SemanticAnalyzer::validateCondition(const ConditionNode* condition, const T
     DataType leftType = getExpressionType(condition->left.get(), table);
     DataType rightType = getExpressionType(condition->right.get(), table);
     
+    // Si alguno de los operandos no pudo inferirse, ya se reportó el error
+    if (leftType == DataType::UNKNOWN || rightType == DataType::UNKNOWN) {
+        return;
+    }
+
     // Validar compatibilidad
     if (!areTypesCompatible(leftType, rightType, condition->op)) {
-        errors.push_back("Tipos incompatibles en comparación: " +
+        errors.push_back("SEMANTIC_TYPE_MISMATCH: Tipos incompatibles en comparación: " +
                         dataTypeToString(leftType) + " " +
                         compOperatorToString(condition->op) + " " +
                         dataTypeToString(rightType));

@@ -79,11 +79,16 @@ unique_ptr<ConditionNode> Parser::parseCondition() {
     if (!check(TokenType::EQUAL) && !check(TokenType::GREATER) && 
         !check(TokenType::LESS) && !check(TokenType::GREATER_EQUAL) &&
         !check(TokenType::LESS_EQUAL) && !check(TokenType::NOT_EQUAL)) {
-        error("Se esperaba un operador de comparación (=, >, <, >=, <=, !=)");
+        error("SYNTACTIC_EXPECTED_WHERE_OPERATOR: Se esperaba un operador de comparación (=, >, <, >=, <=, !=) en la cláusula WHERE");
     }
     
     CompOperator op = tokenTypeToCompOperator(currentToken.type);
     advance();
+
+    // Verificar operando derecho
+    if (check(TokenType::SEMICOLON) || check(TokenType::END_OF_FILE)) {
+        error("SYNTACTIC_EXPECTED_WHERE_OPERAND: Se esperaba un operando en la cláusula WHERE");
+    }
     
     auto right = parseExpression();
     
